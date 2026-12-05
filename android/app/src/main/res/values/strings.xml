@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Android Brake Shaker</string>
+    <string name="tagline">Strap a phone. Feel the brakes — for iRacing.</string>
+    <string name="notification_title">Android Brake Shaker</string>
+    <string name="notification_channel">Haptic link</string>
+    <string name="notification_channel_desc">Shows that the phone is listening for sim haptic cues from the PC</string>
+    <string name="start">Start</string>
+    <string name="battery">Battery</string>
+    <string name="test_all">Test all effects</string>
+    <string name="keep_awake">Keep awake while the screen is off</string>
+    <string name="link_help">USB cable: turn on USB debugging, plug into the PC, and choose USB cable in Android Brake Shaker on the PC. That path does not use Wi-Fi.\n\nUSB tethering: plug in, open the notification shade, and turn on USB tethering. The USB network address above is what you type on the PC if discovery does not find it.\n\nWi-Fi: join the same network as the PC. The address above is the one to type if the PC does not find the phone by itself.</string>
+</resources>

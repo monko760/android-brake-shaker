@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Android Brake Shaker — phone haptics for iRacing</title>
+  <meta name="description" content="Android Brake Shaker (ABS) turns an Android phone into haptic feedback for iRacing over USB or Wi-Fi." />
+  <meta name="theme-color" content="#14171C" />
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="#top" aria-label="Android Brake Shaker home">
+      <img src="assets/mark.svg" width="40" height="40" alt="" />
+      <span>
+        <strong>Android Brake Shaker</strong>
+        <em>ABS</em>
+      </span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="#effects">Effects</a>
+      <a href="#how">How it works</a>
+      <a href="#setup">Setup</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-cta" href="#download">Download</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <p class="eyebrow">for iRacing</p>
+        <h1>Android Brake Shaker</h1>
+        <p class="tagline">Strap a phone. Feel the brakes.</p>
+        <p class="lede">ABS turns the vibration motor in an Android phone into live haptic cues from iRacing — ABS, kerbs, shifts, lockups, and hits — over a USB cable or Wi-Fi.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/monko760/android-brake-shaker/releases/latest/download/AndroidBrakeShaker-debug.apk">Download Android APK</a>
+          <a class="btn btn-secondary" href="https://github.com/monko760/android-brake-shaker/releases/latest/download/AndroidBrakeShaker-Setup.exe">Download Windows installer</a>
+        </div>
+        <p class="fine">Independent project. Not affiliated with iRacing.</p>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <img src="assets/hero-mark.svg" alt="" />
+      </div>
+    </section>
+
+    <section class="band" id="effects">
+      <div class="wrap">
+        <h2>What you feel</h2>
+        <p class="section-lede">One phone motor. Clear cues. The harsher event wins when two fire at once.</p>
+        <ul class="effects">
+          <li><strong>ABS</strong><span>Buzz while ABS reduces brake pressure</span></li>
+          <li><strong>Kerb</strong><span>Rumble on strips and vertical spikes</span></li>
+          <li><strong>Gear shift</strong><span>Click when the gear number changes</span></li>
+          <li><strong>Rev limiter</strong><span>Hard buzz on the limiter</span></li>
+          <li><strong>Shift light</strong><span>Ticks that tighten near the light</span></li>
+          <li><strong>Wheel lock</strong><span>Guess when the car should be slowing harder</span></li>
+          <li><strong>Wheelspin</strong><span>Guess on yaw or a spinning launch</span></li>
+          <li><strong>Impact</strong><span>Thud on a sudden accel jump</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="split" id="how">
+      <div class="wrap split-grid">
+        <div>
+          <h2>How it works</h2>
+          <p class="section-lede">A small Windows app reads iRacing telemetry and sends tiny cue packets to the phone. The phone app vibrates. No SimHub required.</p>
+          <ol class="steps">
+            <li>Install the Windows app on the racing PC.</li>
+            <li>Sideload the APK on an Android phone.</li>
+            <li>Connect with a USB cable (no Wi-Fi), USB tethering, or the same Wi-Fi network.</li>
+            <li>Strap the phone to the wheel or the brake pedal and drive.</li>
+          </ol>
+        </div>
+        <aside class="card-panel" aria-label="Link modes">
+          <h3>Link modes</h3>
+          <p><strong>USB cable</strong> — USB debugging + adb forward. Steadiest. Does not steal the PC’s internet.</p>
+          <p><strong>USB tether</strong> — No developer options. Same UDP cues. May change the PC’s network route.</p>
+          <p><strong>Wi-Fi</strong> — Same private network. Discovery or type the phone IP.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="band" id="setup">
+      <div class="wrap">
+        <h2>Mounting and setup</h2>
+        <div class="setup-grid">
+          <article>
+            <h3>Phone</h3>
+            <ol>
+              <li>Download the APK on the phone (button above).</li>
+              <li>Open it. Allow installs from that app if Android asks.</li>
+              <li>Open <strong>Android Brake Shaker</strong>. Leave the notification up.</li>
+              <li>Tap <strong>Battery</strong> and allow unrestricted use.</li>
+              <li>Press a Test button. You should feel the motor before the PC is involved.</li>
+            </ol>
+          </article>
+          <article>
+            <h3>Windows PC</h3>
+            <ol>
+              <li>Download the installer and run it.</li>
+              <li>If SmartScreen says “Windows protected your PC,” choose More info → Run anyway (unsigned build).</li>
+              <li>Allow the app on Private networks if the firewall asks (Wi-Fi / tether). USB cable mode does not need that rule.</li>
+              <li>Pick USB cable, USB tether, or Wi-Fi. Press Start, then Test.</li>
+              <li>Start an iRacing session and get in the car.</li>
+            </ol>
+          </article>
+          <article>
+            <h3>Where to mount</h3>
+            <ol>
+              <li>Thin case or none — thick cases kill the buzz.</li>
+              <li><strong>Wheel:</strong> rim at 12 or 6 o’clock. Leave USB slack for full lock.</li>
+              <li><strong>Pedal:</strong> pad the phone against metal. Check full travel first.</li>
+              <li>Keep it charging. Lower Strength if it gets hot.</li>
+            </ol>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="download" id="download">
+      <div class="wrap">
+        <h2>Download</h2>
+        <p class="section-lede">Built for a Galaxy-class phone and a Windows racing PC. Sideload the APK; install the Windows app like any other desktop tool.</p>
+        <div class="download-cards">
+          <a class="download-card" href="https://github.com/monko760/android-brake-shaker/releases/latest/download/AndroidBrakeShaker-debug.apk">
+            <span class="kind">Android</span>
+            <strong>Latest APK</strong>
+            <span>Sideload on the phone. First install asks for unknown-app permission.</span>
+          </a>
+          <a class="download-card" href="https://github.com/monko760/android-brake-shaker/releases/latest/download/AndroidBrakeShaker-Setup.exe">
+            <span class="kind">Windows</span>
+            <strong>Latest installer</strong>
+            <span>Start menu + desktop shortcuts. No separate Python install.</span>
+          </a>
+        </div>
+        <p class="fine">Checksums ship with each release. Prefer USB cable if you do not want the phone on Wi-Fi.</p>
+      </div>
+    </section>
+
+    <section class="band" id="faq">
+      <div class="wrap">
+        <h2>FAQ</h2>
+        <div class="faq">
+          <details open>
+            <summary>Do I need SimHub?</summary>
+            <p>No. The Windows app talks to iRacing directly. SimHub is optional and only outlined in the repo.</p>
+          </details>
+          <details>
+            <summary>Why does Android call this an unknown app?</summary>
+            <p>The APK is sideloaded, not from Play Store. Allow installs for the Files or browser app once, then open the APK again.</p>
+          </details>
+          <details>
+            <summary>SmartScreen blocked the Windows installer</summary>
+            <p>The build is not Authenticode-signed yet. Click More info, then Run anyway. Only install builds you trust from this site.</p>
+          </details>
+          <details>
+            <summary>USB cable vs Wi-Fi?</summary>
+            <p>USB cable uses USB debugging and stays off Wi-Fi. Wi-Fi needs the same private network (not a guest network). USB tethering is a middle path that can change the PC’s internet route.</p>
+          </details>
+          <details>
+            <summary>The phone went quiet after a few minutes</summary>
+            <p>Battery savers kill the service. Set the app to Unrestricted, leave the notification up, and keep the phone charging.</p>
+          </details>
+          <details>
+            <summary>Is this official iRacing gear?</summary>
+            <p>No. iRacing is a trademark of its owner. Android Brake Shaker is independent and not affiliated with or endorsed by iRacing.com Motorsport Simulations.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p><strong>Android Brake Shaker</strong> · ABS · Strap a phone. Feel the brakes.</p>
+      <p class="fine">MIT licensed. Independent project. Not affiliated with iRacing.</p>
+    </div>
+  </footer>
+</body>
+</html>

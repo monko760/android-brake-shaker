@@ -1,0 +1,2 @@
+0e859a350bb878ad3c3dc668984a6275a10e98ac3e8fa6386231b0d246be2a8b  dist/AndroidBrakeShaker-0.2.0-debug.apk
+e5d7da365ed24a6e64b6b3b593a3c2fc407c7441a792e265776627f368d61d0f  dist/AndroidBrakeShaker-Setup-0.2.0.exe

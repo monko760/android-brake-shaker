@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brake">#E10600</color>
+    <color name="amber">#FFB000</color>
+    <color name="asphalt">#14171C</color>
+    <color name="concrete">#EEF1F4</color>
+    <color name="steel">#8B939E</color>
+    <color name="ic_launcher_background">#14171C</color>
+</resources>

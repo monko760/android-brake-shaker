@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AndroidBrakeShaker" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/brake</item>
+        <item name="colorPrimaryVariant">#B00500</item>
+        <item name="colorOnPrimary">@color/concrete</item>
+        <item name="colorSecondary">@color/amber</item>
+        <item name="colorOnSecondary">@color/asphalt</item>
+        <item name="android:statusBarColor">@color/asphalt</item>
+        <item name="android:navigationBarColor">@color/asphalt</item>
+        <item name="android:windowBackground">@color/asphalt</item>
+        <item name="android:textColor">@color/concrete</item>
+        <item name="android:textColorSecondary">@color/steel</item>
+    </style>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- left vibration ticks -->
+    <path
+        android:fillColor="#FFB000"
+        android:pathData="M18,40h10v4H18zM14,52h14v4H14zM18,64h10v4H18z" />
+    <!-- right vibration ticks -->
+    <path
+        android:fillColor="#FFB000"
+        android:pathData="M80,40h10v4H80zM80,52h14v4H80zM80,64h10v4H80z" />
+    <!-- phone body -->
+    <path
+        android:fillColor="#EEF1F4"
+        android:pathData="M36,22h36c3.3,0 6,2.7 6,6v52c0,3.3 -2.7,6 -6,6H36c-3.3,0 -6,-2.7 -6,-6V28c0,-3.3 2.7,-6 6,-6z" />
+    <!-- screen -->
+    <path
+        android:fillColor="#14171C"
+        android:pathData="M40,28h28c1.1,0 2,0.9 2,2v38c0,1.1 -0.9,2 -2,2H40c-1.1,0 -2,-0.9 -2,-2V30c0,-1.1 0.9,-2 2,-2z" />
+    <!-- brake pad -->
+    <path
+        android:fillColor="#E10600"
+        android:pathData="M42,74h24c1.1,0 2,0.9 2,2v2c0,1.1 -0.9,2 -2,2H42c-1.1,0 -2,-0.9 -2,-2v-2c0,-1.1 0.9,-2 2,-2z" />
+</vector>

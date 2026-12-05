@@ -1,0 +1,63 @@
+{
+  "phone_ip": "",
+  "phone_port": 47821,
+  "discovery_port": 47820,
+  "link": "auto",
+  "adb_path": "",
+  "adb_serial": "",
+  "tick_hz": 60,
+  "long_accel_sign": 1.0,
+  "abs": {
+    "enabled": true,
+    "intensity": 180,
+    "min_speed_mps": 3.0,
+    "fallback_jitter": 3.5
+  },
+  "kerb": {
+    "enabled": true,
+    "intensity": 220,
+    "vert_delta_mps2": 8.0,
+    "shock_vel_mps": 0.8,
+    "rumble_pitch_hz": 1.0,
+    "min_interval_ms": 50
+  },
+  "gear_shift": {
+    "enabled": true,
+    "intensity": 160,
+    "min_interval_ms": 60
+  },
+  "rev_limiter": {
+    "enabled": true,
+    "intensity": 210,
+    "redline_rpm": 0.0
+  },
+  "shift_light": {
+    "enabled": true,
+    "intensity": 140,
+    "rpm_fraction": 0.98,
+    "min_interval_ms": 90
+  },
+  "wheel_lock": {
+    "enabled": true,
+    "intensity": 200,
+    "brake_threshold": 0.55,
+    "min_speed_mps": 12.0,
+    "expected_decel_mps2": 14.0,
+    "decel_ratio": 0.4,
+    "hold_s": 0.1
+  },
+  "wheelspin": {
+    "enabled": true,
+    "intensity": 170,
+    "throttle_threshold": 0.75,
+    "yaw_rate_rad_s": 0.55,
+    "launch_speed_mps": 18.0,
+    "expected_accel_mps2": 6.0
+  },
+  "impact": {
+    "enabled": true,
+    "intensity": 255,
+    "accel_delta_mps2": 18.0,
+    "min_interval_ms": 150
+  }
+}

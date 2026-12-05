@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="Android Brake Shaker mark">
+  <rect width="108" height="108" fill="#14171C"/>
+  <!-- left vibration ticks -->
+  <rect x="18" y="40" width="10" height="4" rx="2" fill="#FFB000"/>
+  <rect x="14" y="52" width="14" height="4" rx="2" fill="#FFB000"/>
+  <rect x="18" y="64" width="10" height="4" rx="2" fill="#FFB000"/>
+  <!-- right vibration ticks -->
+  <rect x="80" y="40" width="10" height="4" rx="2" fill="#FFB000"/>
+  <rect x="80" y="52" width="14" height="4" rx="2" fill="#FFB000"/>
+  <rect x="80" y="64" width="10" height="4" rx="2" fill="#FFB000"/>
+  <!-- phone body -->
+  <rect x="36" y="22" width="36" height="64" rx="6" fill="#EEF1F4"/>
+  <rect x="40" y="28" width="28" height="42" rx="2" fill="#14171C"/>
+  <!-- brake pad -->
+  <rect x="42" y="74" width="24" height="6" rx="2" fill="#E10600"/>
+</svg>

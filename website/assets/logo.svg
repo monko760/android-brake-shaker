@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-label="Android Brake Shaker">
+  <rect width="640" height="160" fill="#14171C"/>
+  <!-- mark -->
+  <g transform="translate(24,26) scale(1)">
+    <rect x="10" y="30" width="8" height="3" rx="1.5" fill="#FFB000"/>
+    <rect x="6" y="40" width="12" height="3" rx="1.5" fill="#FFB000"/>
+    <rect x="10" y="50" width="8" height="3" rx="1.5" fill="#FFB000"/>
+    <rect x="62" y="30" width="8" height="3" rx="1.5" fill="#FFB000"/>
+    <rect x="62" y="40" width="12" height="3" rx="1.5" fill="#FFB000"/>
+    <rect x="62" y="50" width="8" height="3" rx="1.5" fill="#FFB000"/>
+    <rect x="24" y="12" width="32" height="56" rx="5" fill="#EEF1F4"/>
+    <rect x="28" y="18" width="24" height="36" rx="2" fill="#14171C"/>
+    <rect x="30" y="58" width="20" height="5" rx="2" fill="#E10600"/>
+  </g>
+  <!-- wordmark -->
+  <text x="130" y="78" fill="#EEF1F4" font-family="Arial Narrow, Helvetica Neue, sans-serif" font-size="42" font-weight="700" letter-spacing="1">ANDROID BRAKE SHAKER</text>
+  <text x="132" y="112" fill="#FFB000" font-family="Arial Narrow, Helvetica Neue, sans-serif" font-size="22" font-weight="600" letter-spacing="4">ABS · STRAP A PHONE. FEEL THE BRAKES.</text>
+</svg>
