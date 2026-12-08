@@ -1,10 +1,12 @@
 package com.androidbrakeshaker.abs
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -25,6 +27,7 @@ class MainActivity : AppCompatActivity() {
     private var bound = false
     private var polling = false
     private var offeredStart = false
+    private var suppressSwitch = false
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private val poll = object : Runnable {
         override fun run() {
@@ -68,6 +71,16 @@ class MainActivity : AppCompatActivity() {
         findViewById<SwitchMaterial>(R.id.keepAwake).setOnCheckedChangeListener { _, checked ->
             service?.setKeepAwake(checked)
         }
+        findViewById<SwitchMaterial>(R.id.bluetoothSwitch).setOnCheckedChangeListener { _, checked ->
+            if (suppressSwitch) return@setOnCheckedChangeListener
+            setBluetoothPref(checked)
+            if (checked) {
+                enableBluetooth()
+            } else {
+                service?.setBluetoothEnabled(false)
+            }
+        }
+        findViewById<Button>(R.id.pairButton).setOnClickListener { makeDiscoverable() }
         findViewById<Button>(R.id.startButton).setOnClickListener { toggleService() }
         findViewById<Button>(R.id.batteryButton).setOnClickListener { askBattery() }
         findViewById<Button>(R.id.testAllButton).setOnClickListener { testAll() }
@@ -75,6 +88,9 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences(HapticService.PREFS, MODE_PRIVATE)
         strength.progress = prefs.getInt(HapticService.KEY_STRENGTH, 80)
         findViewById<SwitchMaterial>(R.id.keepAwake).isChecked = prefs.getBoolean(HapticService.KEY_AWAKE, true)
+        suppressSwitch = true
+        findViewById<SwitchMaterial>(R.id.bluetoothSwitch).isChecked = prefs.getBoolean(HapticService.KEY_BLUETOOTH, false)
+        suppressSwitch = false
         findViewById<TextView>(R.id.strengthLabel).text = "Strength ${strength.progress}%"
     }
 
@@ -90,6 +106,7 @@ class MainActivity : AppCompatActivity() {
         if (!bound) {
             bindService(intent, connection, Context.BIND_AUTO_CREATE)
         }
+        if (bluetoothPref()) enableBluetooth()
         render()
     }
 
@@ -176,12 +193,69 @@ class MainActivity : AppCompatActivity() {
         startActivity(intent)
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_BLUETOOTH && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+            service?.setBluetoothEnabled(true)
+        } else if (requestCode == REQUEST_BLUETOOTH) {
+            setBluetoothPref(false)
+            suppressSwitch = true
+            findViewById<SwitchMaterial>(R.id.bluetoothSwitch).isChecked = false
+            suppressSwitch = false
+            service?.setBluetoothEnabled(false)
+        }
+    }
+
+    private fun bluetoothPref(): Boolean {
+        return getSharedPreferences(HapticService.PREFS, MODE_PRIVATE).getBoolean(HapticService.KEY_BLUETOOTH, false)
+    }
+
+    private fun setBluetoothPref(enabled: Boolean) {
+        getSharedPreferences(HapticService.PREFS, MODE_PRIVATE)
+            .edit()
+            .putBoolean(HapticService.KEY_BLUETOOTH, enabled)
+            .apply()
+    }
+
+    private fun enableBluetooth() {
+        setBluetoothPref(true)
+        val missing = bluetoothPermissions().filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) {
+            requestPermissions(missing.toTypedArray(), REQUEST_BLUETOOTH)
+            return
+        }
+        service?.setBluetoothEnabled(true)
+    }
+
+    private fun bluetoothPermissions(): List<String> {
+        if (Build.VERSION.SDK_INT < 31) return emptyList()
+        return listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+    }
+
+    private fun makeDiscoverable() {
+        val missing = bluetoothPermissions().filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) {
+            requestPermissions(missing.toTypedArray(), REQUEST_BLUETOOTH)
+            return
+        }
+        val intent = Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
+        intent.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120)
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            findViewById<TextView>(R.id.btStatus).text = "Turn Bluetooth on, then tap Make discoverable again."
+        }
+    }
+
     private fun syncControls() {
         val current = service ?: return
         val bar = findViewById<SeekBar>(R.id.strengthBar)
         bar.progress = current.strengthPercent()
         findViewById<TextView>(R.id.strengthLabel).text = "Strength ${bar.progress}%"
         findViewById<SwitchMaterial>(R.id.keepAwake).isChecked = current.keepAwake()
+        suppressSwitch = true
+        findViewById<SwitchMaterial>(R.id.bluetoothSwitch).isChecked = current.bluetoothEnabled()
+        suppressSwitch = false
     }
 
     private fun render() {
@@ -215,9 +289,19 @@ class MainActivity : AppCompatActivity() {
                 "Live · $link\nLast cue: ${Protocol.effectName(current.lastEffect)}  from ${current.lastRemote}\nPackets: ${current.packets.get()}   age ${"%.1f".format(age)}s"
             }
         }
+        val bt = when {
+            current == null -> "Bluetooth is off until you start the app and turn the switch on."
+            current.btStatus.isNotEmpty() -> current.btStatus
+            else -> "Bluetooth is off. Turn the switch on to pair without Wi-Fi or ADB."
+        }
+        findViewById<TextView>(R.id.btStatus).text = bt
         findViewById<TextView>(R.id.statusText).text = status
         findViewById<View>(R.id.liveDot).setBackgroundColor(
             if (current != null && SystemClock.elapsedRealtime() - current.lastAt < 1000) 0xFFE10600.toInt() else 0xFF8B939E.toInt(),
         )
+    }
+
+    companion object {
+        private const val REQUEST_BLUETOOTH = 2
     }
 }

@@ -7,7 +7,7 @@
 
 #define MyAppName "Android Brake Shaker"
 #define MyAppShort "ABS"
-#define MyAppVersion "0.2.0"
+#define MyAppVersion "0.3.0"
 #define MyAppPublisher "Robert Leclercq"
 #define MyAppExeName "AndroidBrakeShaker.exe"
 

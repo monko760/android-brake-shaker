@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .config import app_data_dir, default_config_path, load, migrate_config_if_needed, save
+from .config import LINKS, app_data_dir, default_config_path, load, migrate_config_if_needed, save
 from .runner import play_demo, self_test
 from .sender import CueSender
 
@@ -15,26 +15,33 @@ from .sender import CueSender
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="abs-bridge",
-        description="Android Brake Shaker: send iRacing haptic cues to an Android phone over USB or Wi-Fi.",
+        description="Android Brake Shaker: send iRacing haptic cues to an Android phone over Bluetooth, USB, or Wi-Fi.",
     )
     parser.add_argument("--config", type=Path, default=None, help="Path to config.json")
     parser.add_argument("--verbose", action="store_true")
     sub = parser.add_subparsers(dest="command")
 
     run = sub.add_parser("run", help="Read iRacing and send cues. No window.")
-    run.add_argument("--link", choices=("auto", "wifi", "usb", "usb_tether"))
-    run.add_argument("--ip", default=None, help="Phone IP. Not used for the USB cable link.")
+    run.add_argument("--link", choices=LINKS)
+    run.add_argument("--ip", default=None, help="Phone IP. Not used for USB cable or Bluetooth.")
+    run.add_argument("--bt", default=None, help="Paired phone Bluetooth address, AA:BB:CC:DD:EE:FF.")
+    run.add_argument("--serial", default=None, help="adb serial when more than one phone is plugged in.")
 
     gui = sub.add_parser("gui", help="Open the settings window.")
-    gui.add_argument("--link", choices=("auto", "wifi", "usb", "usb_tether"))
+    gui.add_argument("--link", choices=LINKS)
     gui.add_argument("--ip", default=None)
+    gui.add_argument("--bt", default=None, help="Paired phone Bluetooth address.")
+    gui.add_argument("--serial", default=None, help="adb serial when more than one phone is plugged in.")
 
     test = sub.add_parser("test", help="Send a demo sequence. iRacing does not need to be running.")
-    test.add_argument("--link", choices=("auto", "wifi", "usb", "usb_tether"))
+    test.add_argument("--link", choices=LINKS)
     test.add_argument("--ip", default=None)
+    test.add_argument("--bt", default=None, help="Paired phone Bluetooth address.")
+    test.add_argument("--serial", default=None, help="adb serial when more than one phone is plugged in.")
 
     sub.add_parser("self-test", help="Loop back UDP and TCP cues on this PC. No phone, no sim.")
     sub.add_parser("discover", help="Listen for a phone for a few seconds and print what answers.")
+    sub.add_parser("bt", help="List phones already paired over Bluetooth.")
 
     args = parser.parse_args(argv)
     _setup_logging(args.verbose)
@@ -49,6 +56,10 @@ def main(argv: list[str] | None = None) -> int:
         config.link = args.link
     if getattr(args, "ip", None) is not None:
         config.phone_ip = args.ip
+    if getattr(args, "bt", None):
+        config.bt_address = args.bt
+    if getattr(args, "serial", None):
+        config.adb_serial = args.serial
     if not path.exists():
         save(path, config)
 
@@ -67,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_demo(config)
     if command == "discover":
         return _discover(config)
+    if command == "bt":
+        return _list_bluetooth()
     parser.print_help()
     return 2
 
@@ -136,15 +149,22 @@ def _open_demo_link(config):
     else:
         mode = choose_mode(mode, None)
     port = config.phone_port
-    if mode == "usb":
+    if mode == "bluetooth":
+        if not config.bt_address.strip():
+            print("Pass --bt AA:BB:CC:DD:EE:FF, or run: py -3 -m abs_bridge bt")
+            return None
+        link = open_link("bluetooth", config.bt_address, port)
+    elif mode == "usb":
         path = find_adb(config.adb_path)
         if path is None:
             print("adb was not found. Install platform-tools, or pass --ip and use Wi-Fi or USB tether.")
             return None
         try:
             adb = Adb(path, config.adb_serial or None)
-            serial = select_serial(adb.devices(), config.adb_serial.strip())
-            adb.forward(port, serial)
+            status = adb.devices()
+            serial = select_serial(status, config.adb_serial.strip())
+            others = [item for item in status.authorized if item != serial]
+            adb.forward(port, serial, others)
             print(f"USB forward on {serial} tcp:{port} -> phone tcp:{port}")
         except (LinkError, OSError) as exc:
             print(exc)
@@ -164,6 +184,21 @@ def _open_demo_link(config):
         link.close()
         return None
     return link
+
+
+def _list_bluetooth() -> int:
+    from .bluetooth import list_paired_devices
+
+    phones, error = list_paired_devices()
+    if error and not phones:
+        print(error)
+        return 1
+    if not phones:
+        print("No paired phones. Pair the phone in Windows Bluetooth settings first.")
+        return 1
+    for phone in phones:
+        print(f"{phone.name:24} {phone.address}")
+    return 0
 
 
 def _discover(config) -> int:

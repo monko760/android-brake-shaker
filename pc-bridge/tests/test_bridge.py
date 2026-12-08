@@ -7,6 +7,13 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
+from abs_bridge.bluetooth import (
+    BluetoothLink,
+    address_from_windows_bytes,
+    channel_from_sockaddr,
+    extract_address,
+    normalize_address,
+)
 from abs_bridge.config import Config, load, migrate_config_if_needed, save
 from abs_bridge.detector import Detector, Sample
 from abs_bridge.protocol import (
@@ -235,8 +242,13 @@ class SenderAndLinkTest(unittest.TestCase):
             [r"C:\platform-tools\adb.exe", "-s", "R58N123ABC", "forward", "tcp:47821", "tcp:47821"],
         )
         self.assertEqual(select_serial(status, ""), "R58N123ABC")
-        with self.assertRaises(Exception):
+        two = AdbStatus(authorized=["TETHER99", "RFCRC1HTZ9R"])
+        self.assertEqual(select_serial(two, "RFCRC1HTZ9R"), "RFCRC1HTZ9R")
+        with self.assertRaises(Exception) as busy:
             select_serial(AdbStatus(authorized=["a", "b"]), "")
+        self.assertIn("RFCRC1HTZ9R", two.authorized)
+        self.assertIn("will not guess", str(busy.exception))
+        self.assertIn("More than one phone", two.message())
 
         calls = []
 
@@ -255,12 +267,23 @@ class SenderAndLinkTest(unittest.TestCase):
         adb.forward(47821, serial)
         self.assertEqual(calls[0], ["adb", "devices"])
         self.assertEqual(calls[1], ["adb", "-s", "ABC", "forward", "tcp:47821", "tcp:47821"])
+        adb.forward(47821, "RFCRC1HTZ9R", others=["TETHER99", "RFCRC1HTZ9R"])
+        self.assertEqual(
+            calls[2],
+            ["adb", "-s", "TETHER99", "forward", "--remove", "tcp:47821"],
+        )
+        self.assertEqual(
+            calls[3],
+            ["adb", "-s", "RFCRC1HTZ9R", "forward", "tcp:47821", "tcp:47821"],
+        )
+        self.assertNotIn(["adb", "forward", "tcp:47821", "tcp:47821"], calls)
 
     def test_auto_prefers_usb_when_a_phone_is_authorized(self):
         self.assertEqual(choose_mode("auto", AdbStatus(authorized=["ABC"])), "usb")
         self.assertEqual(choose_mode("auto", AdbStatus()), "wifi")
         self.assertEqual(choose_mode("wifi", AdbStatus(authorized=["ABC"])), "wifi")
         self.assertEqual(choose_mode("usb_tether", None), "usb_tether")
+        self.assertEqual(choose_mode("bluetooth", AdbStatus(authorized=["ABC"])), "bluetooth")
 
     def test_pick_phone_manual_ip_and_tether(self):
         wifi = PhoneSight("192.168.1.20", 47821, "Pixel", 0, seen=2)
@@ -283,6 +306,14 @@ class SenderAndLinkTest(unittest.TestCase):
         self.assertEqual(loaded.phone_ip, "192.168.42.129")
         self.assertEqual(loaded.kerb.vert_delta_mps2, 5.5)
         self.assertEqual(loaded.abs.intensity, 255)
+        config.bt_address = "aa:bb:cc:dd:ee:ff"
+        config.link = "bluetooth"
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "config.json"
+            save(path, config)
+            loaded = load(path)
+        self.assertEqual(loaded.link, "bluetooth")
+        self.assertEqual(loaded.bt_address, "aa:bb:cc:dd:ee:ff")
 
     def test_migrate_config_copies_legacy_once(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -305,6 +336,48 @@ class SenderAndLinkTest(unittest.TestCase):
                 second = migrate_config_if_needed(dest)
             self.assertEqual(second, dest)
             self.assertEqual(load(dest).phone_ip, "10.0.0.9")
+
+    def test_bluetooth_address_and_reconnect(self):
+        self.assertEqual(normalize_address("aa-bb-cc-dd-ee-ff"), "AA:BB:CC:DD:EE:FF")
+        self.assertEqual(extract_address("Galaxy S10+  11:22:33:44:55:66"), "11:22:33:44:55:66")
+        self.assertEqual(address_from_windows_bytes(bytes([0x66, 0x55, 0x44, 0x33, 0x22, 0x11])), "11:22:33:44:55:66")
+        raw = bytearray(30)
+        raw[26:30] = (5).to_bytes(4, "little")
+        self.assertEqual(channel_from_sockaddr(bytes(raw)), 5)
+
+        class FakeSock:
+            def __init__(self) -> None:
+                self.buf = b""
+                self.fail = 0
+
+            def sendall(self, data: bytes) -> None:
+                if self.fail:
+                    self.fail -= 1
+                    raise OSError("dropped")
+                self.buf += data
+
+            def close(self) -> None:
+                return None
+
+            def settimeout(self, _timeout: float) -> None:
+                return None
+
+        socks: list[FakeSock] = []
+
+        def opener(_address: str) -> FakeSock:
+            sock = FakeSock()
+            if not socks:
+                sock.fail = 1
+            socks.append(sock)
+            return sock
+
+        link = BluetoothLink("11:22:33:44:55:66", opener=opener)
+        packet = b"\x01" * 16
+        link.send(packet)
+        self.assertEqual(len(socks), 2)
+        self.assertEqual(socks[1].buf, packet)
+        self.assertEqual(link.describe(), "Bluetooth 11:22:33:44:55:66")
+        link.close()
 
     def test_self_test_loopback(self):
         self.assertEqual(self_test(), 0)

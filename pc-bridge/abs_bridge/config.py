@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 APP_DIR_NAME = "AndroidBrakeShaker"
 LEGACY_APP_DIR_NAME = "iRacingPhoneHaptics"
 
-LINKS = ("auto", "wifi", "usb", "usb_tether")
+LINKS = ("auto", "wifi", "usb", "usb_tether", "bluetooth")
 
 # One primary knob per effect, edited by the small window.
 PRIMARY_KNOB = {
@@ -128,6 +128,7 @@ class Config:
     link: str = "auto"
     adb_path: str = ""
     adb_serial: str = ""
+    bt_address: str = ""
     tick_hz: int = 60
     long_accel_sign: float = 1.0
     abs: AbsSettings = field(default_factory=AbsSettings)
@@ -184,6 +185,7 @@ def from_dict(data: dict) -> Config:
         link=str(data.get("link", "auto") or "auto"),
         adb_path=str(data.get("adb_path", "") or ""),
         adb_serial=str(data.get("adb_serial", "") or ""),
+        bt_address=str(data.get("bt_address", "") or ""),
         tick_hz=data.get("tick_hz", 60),
         long_accel_sign=data.get("long_accel_sign", 1.0),
         abs=_apply(AbsSettings, data.get("abs")),
