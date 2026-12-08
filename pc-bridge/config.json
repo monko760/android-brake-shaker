@@ -5,6 +5,7 @@
   "link": "auto",
   "adb_path": "",
   "adb_serial": "",
+  "bt_address": "",
   "tick_hz": 60,
   "long_accel_sign": 1.0,
   "abs": {

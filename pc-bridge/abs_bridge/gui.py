@@ -5,9 +5,11 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import filedialog, ttk
 
+from .bluetooth import extract_address, list_paired_devices
 from .config import EFFECT_LABELS, EFFECT_ORDER, PRIMARY_KNOB, Config, save
 from .protocol import Effect
 from .runner import Bridge
+from .transport import LinkError
 
 
 _EFFECT_IDS = {
@@ -26,8 +28,8 @@ def run_gui(config: Config, config_path) -> int:
     _enable_windows_dpi()
     root = tk.Tk()
     root.title("Android Brake Shaker")
-    root.geometry("760x820")
-    root.minsize(640, 680)
+    root.geometry("760x880")
+    root.minsize(640, 720)
     bridge = Bridge(config)
     app = _Window(root, bridge, config, config_path)
     app.build()
@@ -52,7 +54,7 @@ class _Window:
 
         ttk.Label(
             frame,
-            text="USB cable is the most reliable. Wi-Fi works when the phone is on the same network.",
+            text="Bluetooth pairs once and needs no Wi-Fi and no ADB. USB cable is the other no-Wi-Fi path when debugging is allowed.",
             wraplength=720,
         ).pack(anchor="w", **pad)
 
@@ -65,6 +67,7 @@ class _Window:
             ("usb", "USB cable"),
             ("usb_tether", "USB tether"),
             ("wifi", "Wi-Fi"),
+            ("bluetooth", "Bluetooth"),
         ):
             ttk.Radiobutton(
                 link_row, text=label, value=value, variable=self.link, command=self._apply_link
@@ -88,7 +91,8 @@ class _Window:
         ttk.Button(adb_row, text="Browse", command=self._browse_adb).pack(side="left")
         ttk.Label(adb_row, text="Serial").pack(side="left", padx=(8, 0))
         self.serial = tk.StringVar(value=self.config.adb_serial)
-        ttk.Entry(adb_row, textvariable=self.serial, width=16).pack(side="left", padx=6)
+        self.serial_box = ttk.Combobox(adb_row, textvariable=self.serial, width=18)
+        self.serial_box.pack(side="left", padx=6)
 
         buttons = ttk.Frame(frame)
         buttons.pack(fill="x", **pad)
@@ -97,6 +101,14 @@ class _Window:
         ttk.Button(buttons, text="Test all", command=self._test_all).pack(side="left", padx=6)
         ttk.Button(buttons, text="Connect USB", command=self._connect_usb).pack(side="left", padx=6)
         ttk.Button(buttons, text="Save", command=self._save).pack(side="left", padx=6)
+
+        bt_row = ttk.Frame(frame)
+        bt_row.pack(fill="x", **pad)
+        ttk.Label(bt_row, text="Paired phone").pack(side="left")
+        self.bt = tk.StringVar(value=self.config.bt_address)
+        self.bt_box = ttk.Combobox(bt_row, textvariable=self.bt, width=42)
+        self.bt_box.pack(side="left", padx=6)
+        ttk.Button(bt_row, text="Refresh", command=self._refresh_bt).pack(side="left")
 
         self.iracing = ttk.Label(frame, text="iRacing: stopped")
         self.iracing.pack(anchor="w", **pad)
@@ -153,6 +165,9 @@ class _Window:
         self.link_status.configure(text="Link: " + status.link)
         self.phone.configure(text="Phone: " + status.phone + (f"  last: {status.last_cue}" if status.last_cue else ""))
         self.adb_status.configure(text="USB: " + (status.adb or "not checked"))
+        serials = self.bridge.adb_serials()
+        if serials:
+            self.serial_box.configure(values=serials)
         text = "\n".join(self.bridge.board.log_lines())
         self.log.configure(state="normal")
         self.log.delete("1.0", "end")
@@ -165,6 +180,10 @@ class _Window:
         self.config.phone_ip = self.ip.get().strip()
         self.config.adb_path = self.adb.get().strip()
         self.config.adb_serial = self.serial.get().strip()
+        try:
+            self.config.bt_address = extract_address(self.bt.get())
+        except LinkError:
+            self.config.bt_address = self.bt.get().strip()
         try:
             port = int(self.port.get())
             if port > 0:
@@ -220,6 +239,22 @@ class _Window:
         self._apply_form()
         save(self.config_path, self.config)
         self.bridge.board.log(f"Saved {self.config_path}")
+
+    def _refresh_bt(self) -> None:
+        phones, error = list_paired_devices()
+        labels = [f"{phone.name}  {phone.address}" for phone in phones]
+        self.bt_box.configure(values=labels)
+        if labels and not self.bt.get().strip():
+            self.bt.set(labels[0])
+        if error:
+            self.bridge.board.log(error)
+        elif not phones:
+            self.bridge.board.log(
+                "No paired Bluetooth phones. Pair the phone in Windows Bluetooth settings, then Refresh."
+            )
+        else:
+            self.bridge.board.log("Paired phones: " + ", ".join(labels))
+        self._apply_form()
 
     def _browse_adb(self) -> None:
         path = filedialog.askopenfilename(title="Find adb.exe", filetypes=[("adb", "adb.exe"), ("All", "*.*")])

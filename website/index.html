@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Android Brake Shaker — phone haptics for iRacing</title>
-  <meta name="description" content="Android Brake Shaker (ABS) turns an Android phone into haptic feedback for iRacing over USB or Wi-Fi." />
+  <meta name="description" content="Android Brake Shaker (ABS) turns an Android phone into haptic feedback for iRacing over Bluetooth, USB, or Wi-Fi." />
   <meta name="theme-color" content="#14171C" />
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,7 +37,7 @@
         <p class="eyebrow">for iRacing</p>
         <h1>Android Brake Shaker</h1>
         <p class="tagline">Strap a phone. Feel the brakes.</p>
-        <p class="lede">ABS turns the vibration motor in an Android phone into live haptic cues from iRacing — ABS, kerbs, shifts, lockups, and hits — over a USB cable or Wi-Fi.</p>
+        <p class="lede">ABS turns the vibration motor in an Android phone into live haptic cues from iRacing — ABS, kerbs, shifts, lockups, and hits — over Bluetooth, a USB cable, or Wi-Fi.</p>
         <div class="cta-row">
           <a class="btn btn-primary" href="https://github.com/monko760/android-brake-shaker/releases/latest/download/AndroidBrakeShaker-debug.apk">Download Android APK</a>
           <a class="btn btn-secondary" href="https://github.com/monko760/android-brake-shaker/releases/latest/download/AndroidBrakeShaker-Setup.exe">Download Windows installer</a>
@@ -74,13 +74,14 @@
           <ol class="steps">
             <li>Install the Windows app on the racing PC.</li>
             <li>Sideload the APK on an Android phone.</li>
-            <li>Connect with a USB cable (no Wi-Fi), USB tethering, or the same Wi-Fi network.</li>
+            <li>Connect with Bluetooth (no Wi-Fi, no ADB), a USB cable, USB tethering, or the same Wi-Fi network.</li>
             <li>Strap the phone to the wheel or the brake pedal and drive.</li>
           </ol>
         </div>
         <aside class="card-panel" aria-label="Link modes">
           <h3>Link modes</h3>
-          <p><strong>USB cable</strong> — USB debugging + adb forward. Steadiest. Does not steal the PC’s internet.</p>
+          <p><strong>Bluetooth</strong> — Pair once. No Wi-Fi and no USB debugging. The PC picks the paired phone.</p>
+          <p><strong>USB cable</strong> — USB debugging + adb forward. Steadiest. Does not steal the PC’s internet. Pick the phone serial when two phones are plugged in.</p>
           <p><strong>USB tether</strong> — No developer options. Same UDP cues. May change the PC’s network route.</p>
           <p><strong>Wi-Fi</strong> — Same private network. Discovery or type the phone IP.</p>
         </aside>
@@ -98,6 +99,7 @@
               <li>Open it. Allow installs from that app if Android asks.</li>
               <li>Open <strong>Android Brake Shaker</strong>. Leave the notification up.</li>
               <li>Tap <strong>Battery</strong> and allow unrestricted use.</li>
+              <li>For Bluetooth, turn the Bluetooth switch on and allow Nearby devices. Tap Make discoverable if the PC has not paired this phone yet.</li>
               <li>Press a Test button. You should feel the motor before the PC is involved.</li>
             </ol>
           </article>
@@ -106,8 +108,9 @@
             <ol>
               <li>Download the installer and run it.</li>
               <li>If SmartScreen says “Windows protected your PC,” choose More info → Run anyway (unsigned build).</li>
-              <li>Allow the app on Private networks if the firewall asks (Wi-Fi / tether). USB cable mode does not need that rule.</li>
-              <li>Pick USB cable, USB tether, or Wi-Fi. Press Start, then Test.</li>
+              <li>Allow the app on Private networks if the firewall asks (Wi-Fi / tether). USB cable and Bluetooth do not need that rule.</li>
+              <li>Bluetooth: pair the phone in Windows Bluetooth settings, choose Bluetooth, press Refresh, and pick the phone.</li>
+              <li>Or pick USB cable, USB tether, or Wi-Fi. If two phones are plugged in over USB, set Serial to the ABS phone. Press Start, then Test.</li>
               <li>Start an iRacing session and get in the car.</li>
             </ol>
           </article>
@@ -163,6 +166,10 @@
           <details>
             <summary>USB cable vs Wi-Fi?</summary>
             <p>USB cable uses USB debugging and stays off Wi-Fi. Wi-Fi needs the same private network (not a guest network). USB tethering is a middle path that can change the PC’s internet route.</p>
+          </details>
+          <details>
+            <summary>How do I connect with Bluetooth?</summary>
+            <p>On the phone, turn Bluetooth on, open Android Brake Shaker, turn the Bluetooth switch on, and allow Nearby devices. On the PC, pair the phone once under Settings → Bluetooth. In Android Brake Shaker choose Bluetooth, press Refresh, pick the phone, then Start and Test. The link reconnects after a drop. No ADB and no Wi-Fi.</p>
           </details>
           <details>
             <summary>The phone went quiet after a few minutes</summary>

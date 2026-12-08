@@ -1,4 +1,4 @@
-"""Wi-Fi UDP, USB-tether UDP, and USB-cable TCP via adb forward."""
+"""Wi-Fi UDP, USB-tether UDP, USB-cable TCP via adb forward, and Bluetooth RFCOMM."""
 
 from __future__ import annotations
 
@@ -107,8 +107,13 @@ class AdbStatus:
     other: list[tuple[str, str]] = field(default_factory=list)
 
     def message(self) -> str:
+        if len(self.authorized) > 1:
+            return (
+                "More than one phone is on USB. Pick the ABS phone serial: "
+                + ", ".join(self.authorized)
+            )
         if self.authorized:
-            return "USB phone ready: " + ", ".join(self.authorized)
+            return "USB phone ready: " + self.authorized[0]
         if self.unauthorized:
             return (
                 "Phone is plugged in but USB debugging is not allowed yet. "
@@ -182,7 +187,8 @@ def select_serial(status: AdbStatus, configured: str) -> str:
     if not status.authorized:
         raise LinkError(status.message())
     raise LinkError(
-        "More than one phone is plugged in. Set adb_serial to one of: "
+        "More than one phone is on USB, so adb will not guess. "
+        "Set the serial to the phone running Android Brake Shaker: "
         + ", ".join(status.authorized)
     )
 
@@ -206,7 +212,14 @@ class Adb:
             raise LinkError(output.strip() or f"adb exited {result.returncode}")
         return parse_adb_devices(output)
 
-    def forward(self, port: int, serial: str) -> None:
+    def forward(self, port: int, serial: str, others: list[str] | None = None) -> None:
+        # Drop this host port from every other phone first. Otherwise adb keeps
+        # the forward on the tethered phone and the ABS phone never sees cues.
+        for other in others or []:
+            if other == serial:
+                continue
+            remove = adb_command(self.path, other, "forward", "--remove", f"tcp:{port}")
+            self._run(remove, capture_output=True, text=True, timeout=8, check=False)
         command = adb_command(self.path, serial, "forward", f"tcp:{port}", f"tcp:{port}")
         result = self._run(command, capture_output=True, text=True, timeout=8, check=False)
         if result.returncode != 0:
@@ -220,7 +233,7 @@ def choose_mode(preference: str, adb_status: AdbStatus | None) -> str:
     auto prefers an authorized USB phone so a cable wins over Wi-Fi without
     the user having to change a setting. An explicit choice is left alone.
     """
-    if preference in ("wifi", "usb", "usb_tether"):
+    if preference in ("wifi", "usb", "usb_tether", "bluetooth"):
         return preference
     if adb_status and adb_status.authorized:
         return "usb"
@@ -363,7 +376,13 @@ def pick_phone(
     return best.ip, best.port or manual_port
 
 
-def open_link(mode: str, host: str, port: int) -> UdpLink | TcpLink:
+def open_link(mode: str, host: str, port: int):
+    if mode == "bluetooth":
+        from .bluetooth import BluetoothLink
+
+        if not host.strip():
+            raise LinkError("Pick the paired phone for Bluetooth.")
+        return BluetoothLink(host)
     if mode == "usb":
         return TcpLink("127.0.0.1", port)
     if not host:

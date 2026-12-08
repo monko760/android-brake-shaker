@@ -1,11 +1,17 @@
 package com.androidbrakeshaker.abs
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothServerSocket
+import android.bluetooth.BluetoothSocket
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.content.pm.ServiceInfo
@@ -20,6 +26,7 @@ import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import android.os.Vibrator
+import java.util.UUID
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.Inet4Address
@@ -48,11 +55,17 @@ class HapticService : Service() {
     @Volatile var lastVia: String = ""
     @Volatile var errorText: String = ""
     @Volatile var listening: Boolean = false
+    @Volatile var btStatus: String = ""
 
     private var udpThread: Thread? = null
     private var tcpAcceptThread: Thread? = null
     private var tcpReadThread: Thread? = null
     private var discoveryThread: Thread? = null
+    private var btThread: Thread? = null
+    @Volatile private var btWanted = false
+    @Volatile private var btLoopRunning = false
+    @Volatile private var btServer: BluetoothServerSocket? = null
+    @Volatile private var btClient: BluetoothSocket? = null
     private val currentClient = AtomicReference<Socket?>(null)
     @Volatile private var running = false
 
@@ -82,14 +95,17 @@ class HapticService : Service() {
 
     override fun onDestroy() {
         running = false
+        btWanted = false
         instance = null
         main.removeCallbacks(notifyTick)
         player.stopAll()
         currentClient.getAndSet(null)?.closeQuiet()
+        closeBluetooth()
         udpThread?.join(400)
         tcpAcceptThread?.join(400)
         tcpReadThread?.join(400)
         discoveryThread?.join(400)
+        btThread?.join(400)
         releaseLocks()
         super.onDestroy()
     }
@@ -115,6 +131,24 @@ class HapticService : Service() {
 
     fun keepAwake(): Boolean {
         return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_AWAKE, true)
+    }
+
+    fun bluetoothEnabled(): Boolean {
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_BLUETOOTH, false)
+    }
+
+    fun setBluetoothEnabled(enabled: Boolean) {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_BLUETOOTH, enabled).apply()
+        btWanted = enabled
+        closeBluetooth()
+        if (!enabled) {
+            btStatus = "Bluetooth is off."
+            return
+        }
+        if (!canUseBluetooth()) {
+            btStatus = "Bluetooth: allow Nearby devices so the PC can connect."
+        }
+        startBluetooth()
     }
 
     fun preview(effect: Int) {
@@ -151,7 +185,9 @@ class HapticService : Service() {
         createChannel()
         val notification = buildNotification("Waiting for the PC")
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+            startForeground(NOTIFICATION_ID, notification, types)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
@@ -159,10 +195,12 @@ class HapticService : Service() {
         if (keepAwake()) acquireWake()
         running = true
         instance = this
+        btWanted = bluetoothEnabled()
         main.post(notifyTick)
         startUdp()
         startTcp()
         startDiscovery()
+        if (btWanted) startBluetooth()
     }
 
     private fun startUdp() {
@@ -192,7 +230,7 @@ class HapticService : Service() {
                     }
                     val cue = Protocol.decode(buffer, packet.length) ?: continue
                     val remote = packet.address?.hostAddress ?: ""
-                    deliver(cue, remote, viaTcp = false)
+                    deliver(cue, remote, classifyLink(remote, viaTcp = false, usbPrefixes()))
                 }
             } catch (exc: Exception) {
                 errorText = "UDP ${Protocol.CUE_PORT} failed: ${exc.message}"
@@ -232,7 +270,7 @@ class HapticService : Service() {
                     pending = fed.first
                     val remote = socket.inetAddress?.hostAddress ?: "usb"
                     for (cue in fed.second) {
-                        deliver(cue, remote, viaTcp = true)
+                        deliver(cue, remote, "USB cable")
                     }
                 } catch (_: SocketTimeoutException) {
                     player.tick(SystemClock.elapsedRealtime())
@@ -311,14 +349,152 @@ class HapticService : Service() {
         discoveryThread?.start()
     }
 
-    private fun deliver(cue: Cue, remote: String, viaTcp: Boolean) {
+    private fun deliver(cue: Cue, remote: String, via: String) {
         val now = SystemClock.elapsedRealtime()
         player.offer(cue, now)
         lastEffect = cue.effect
         lastRemote = remote
-        lastVia = classifyLink(remote, viaTcp, usbPrefixes())
+        lastVia = via
         lastAt = now
         packets.incrementAndGet()
+    }
+
+    private fun startBluetooth() {
+        synchronized(this) {
+            if (btLoopRunning || !btWanted) return
+            btLoopRunning = true
+            btThread = Thread({
+                try {
+                    bluetoothLoop()
+                } finally {
+                    synchronized(this@HapticService) { btLoopRunning = false }
+                    if (running && btWanted) startBluetooth()
+                }
+            }, "haptic-bt")
+            btThread?.start()
+        }
+    }
+
+    private fun bluetoothLoop() {
+        while (running && btWanted) {
+            var server: BluetoothServerSocket? = null
+            var client: BluetoothSocket? = null
+            try {
+                if (!canUseBluetooth()) {
+                    btStatus = "Bluetooth: allow Nearby devices so the PC can connect."
+                    sleepQuiet(1000)
+                    continue
+                }
+                val adapter = bluetoothAdapter()
+                if (adapter == null) {
+                    btStatus = "This phone has no Bluetooth radio. USB and Wi-Fi still work."
+                    sleepQuiet(1500)
+                    continue
+                }
+                if (!adapter.isEnabled) {
+                    btStatus = "Bluetooth is switched off. Turn it on, then pair this phone with the PC."
+                    sleepQuiet(1000)
+                    continue
+                }
+                val phoneName = try {
+                    adapter.name?.takeIf { it.isNotBlank() } ?: "this phone"
+                } catch (_: SecurityException) {
+                    "this phone"
+                }
+                btStatus = "Bluetooth: waiting for the PC. Pair \"$phoneName\" in Windows Bluetooth settings, then pick it in Android Brake Shaker."
+                server = openBluetoothServer(adapter)
+                btServer = server
+                client = server.accept()
+                btClient = client
+                try {
+                    server.close()
+                } catch (_: Exception) {
+                }
+                btServer = null
+                val remote = try {
+                    client.remoteDevice?.address ?: "PC"
+                } catch (_: SecurityException) {
+                    "PC"
+                }
+                btStatus = "Bluetooth: connected to $remote."
+                readBluetooth(client, remote)
+                if (running && btWanted) {
+                    btStatus = "Bluetooth: link dropped. Waiting for the PC to reconnect."
+                }
+            } catch (exc: Exception) {
+                if (running && btWanted) {
+                    val reason = exc.message?.takeIf { it.isNotBlank() } ?: "could not listen"
+                    btStatus = "Bluetooth: $reason. Retrying."
+                    sleepQuiet(800)
+                }
+            } finally {
+                try {
+                    client?.close()
+                } catch (_: Exception) {
+                }
+                try {
+                    server?.close()
+                } catch (_: Exception) {
+                }
+                if (btClient === client) btClient = null
+                if (btServer === server) btServer = null
+            }
+        }
+        if (!btWanted) btStatus = "Bluetooth is off."
+    }
+
+    private fun readBluetooth(client: BluetoothSocket, remote: String) {
+        val scratch = ByteArray(256)
+        var pending = ByteArray(0)
+        val input = client.inputStream
+        while (running && btWanted) {
+            val count = try {
+                input.read(scratch)
+            } catch (_: Exception) {
+                -1
+            }
+            if (count < 0) return
+            if (count == 0) continue
+            val fed = Protocol.feed(pending, scratch.copyOf(count))
+            pending = fed.first
+            for (cue in fed.second) {
+                deliver(cue, remote, "Bluetooth")
+            }
+        }
+    }
+
+    private fun openBluetoothServer(adapter: BluetoothAdapter): BluetoothServerSocket {
+        try {
+            val channelType = Int::class.javaPrimitiveType ?: error("int")
+            val method = adapter.javaClass.getMethod("listenUsingRfcommOn", channelType)
+            return method.invoke(adapter, RFCOMM_CHANNEL) as BluetoothServerSocket
+        } catch (_: Exception) {
+            val uuid = UUID.fromString(SPP_UUID)
+            return adapter.listenUsingRfcommWithServiceRecord(BT_SERVICE_NAME, uuid)
+        }
+    }
+
+    private fun bluetoothAdapter(): BluetoothAdapter? {
+        val manager = getSystemService(BluetoothManager::class.java) ?: return null
+        return manager.adapter
+    }
+
+    private fun canUseBluetooth(): Boolean {
+        if (Build.VERSION.SDK_INT < 31) return true
+        return checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun closeBluetooth() {
+        try {
+            btServer?.close()
+        } catch (_: Exception) {
+        }
+        try {
+            btClient?.close()
+        } catch (_: Exception) {
+        }
+        btServer = null
+        btClient = null
     }
 
     private fun announcePacket(): ByteArray {
@@ -428,6 +604,7 @@ class HapticService : Service() {
         val text = when {
             errorText.isNotEmpty() && lastAt == 0L -> errorText
             age in 0..1000 -> "${lastVia.ifEmpty { "Live" }} · ${Protocol.effectName(lastEffect)}"
+            btStatus.isNotEmpty() -> btStatus
             else -> "Waiting for the PC"
         }
         manager.notify(NOTIFICATION_ID, buildNotification(text))
@@ -463,6 +640,10 @@ class HapticService : Service() {
         const val PREFS = "haptics"
         const val KEY_STRENGTH = "strength"
         const val KEY_AWAKE = "keep_awake"
+        const val KEY_BLUETOOTH = "bluetooth"
+        const val SPP_UUID = "00001101-0000-1000-8000-00805F9B34FB"
+        const val RFCOMM_CHANNEL = 1
+        const val BT_SERVICE_NAME = "Android Brake Shaker"
 
         @Volatile
         var instance: HapticService? = null

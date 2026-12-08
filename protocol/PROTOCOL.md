@@ -84,7 +84,13 @@ The phone broadcasts an announce about every 2 seconds and answers a seek with a
 
 ## USB cable
 
-The PC runs `adb forward tcp:47821 tcp:47821` and opens a TCP connection to `127.0.0.1:47821`. The phone accepts that connection and reads 16-byte cues. TCP_NODELAY is set on both ends. Discovery is skipped.
+The PC runs `adb -s <serial> forward tcp:47821 tcp:47821` and opens a TCP connection to `127.0.0.1:47821`. The phone accepts that connection and reads 16-byte cues. TCP_NODELAY is set on both ends. Discovery is skipped.
+
+When more than one phone is listed by `adb devices`, the forward is pinned to the configured serial. The same host port is removed from the other phones first, so a tethered phone cannot keep the forward.
+
+## Bluetooth
+
+Classic Bluetooth RFCOMM (Serial Port Profile UUID `00001101-0000-1000-8000-00805F9B34FB`). The phone listens; the PC connects and writes the same 16-byte stream used on TCP. No discovery packet and no ADB. The phone prefers RFCOMM channel 1. If that channel is taken, it registers the SPP service record and the PC resolves the channel with Winsock, then tries channel 1. A dropped link is accepted again on the phone and reopened on the PC.
 
 ## USB tethering
 

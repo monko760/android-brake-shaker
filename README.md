@@ -2,7 +2,7 @@
 
 **Strap a phone. Feel the brakes.**
 
-ABS turns an Android phone’s vibration motor into haptic feedback for iRacing: ABS, kerbs, shifts, the rev limiter, lockups, wheelspin, and impacts. A Windows app reads live telemetry. The phone vibrates over a **USB cable**, **USB tethering**, or **Wi-Fi**.
+ABS turns an Android phone’s vibration motor into haptic feedback for iRacing: ABS, kerbs, shifts, the rev limiter, lockups, wheelspin, and impacts. A Windows app reads live telemetry. The phone vibrates over **Bluetooth**, a **USB cable**, **USB tethering**, or **Wi-Fi**.
 
 iRacing is a trademark of its owner. This project is independent and not affiliated with, endorsed by, or sponsored by iRacing.com Motorsport Simulations.
 
@@ -12,7 +12,7 @@ Site: [monko760.github.io/android-brake-shaker](https://monko760.github.io/andro
 
 ## Downloads
 
-Version 0.2.0 binaries are GitHub Release assets (they are not stored in this git tree). Stable names stay the same across versions:
+Version 0.3.0 binaries are GitHub Release assets (they are not stored in this git tree). Stable names stay the same across versions:
 
 | Build | Download |
 | --- | --- |
@@ -36,18 +36,25 @@ The Android package id is now `com.androidbrakeshaker.abs`. That is a **fresh in
 
 ### Windows PC
 
-1. Run `AndroidBrakeShaker-Setup-0.2.0.exe`.
+1. Run `AndroidBrakeShaker-Setup.exe`.
 2. If SmartScreen says “Windows protected your PC,” choose **More info → Run anyway** (the build is not Authenticode-signed yet).
-3. Allow Private networks if the firewall asks (needed for Wi-Fi / USB tether discovery). USB cable mode does not need that rule.
-4. Pick **USB cable**, **USB tether**, or **Wi-Fi**. Press **Start**, then **Test**.
+3. Allow Private networks if the firewall asks (needed for Wi-Fi / USB tether discovery). USB cable and Bluetooth do not need that rule.
+4. Pick **Bluetooth**, **USB cable**, **USB tether**, or **Wi-Fi**. Press **Start**, then **Test**.
 5. Start an iRacing session and get in the car.
+
+### Bluetooth (no Wi-Fi, no ADB)
+
+1. On the phone, turn Bluetooth on. In Android Brake Shaker, turn the **Bluetooth** switch on and allow Nearby devices. Leave the notification up. The status line shows the phone name Windows should pair.
+2. If Windows has never paired this phone, tap **Make discoverable**, then on the PC open Settings → Bluetooth → Add device and pair it.
+3. In Android Brake Shaker on the PC, choose **Bluetooth**, press **Refresh**, pick the phone, then **Start** and **Test**.
+4. If the link drops, the phone waits again and the PC reconnects. You do not pair a second time.
 
 ### USB cable (no Wi-Fi)
 
 1. Enable Developer options (tap Build number 7 times; Samsung: Software information).
 2. Turn on **USB debugging**. Plug in a **data** cable. Tap Allow.
 3. Install [platform-tools](https://developer.android.com/tools/releases/platform-tools) and point the app at `adb.exe` (often `C:\platform-tools\adb.exe`).
-4. Choose **USB cable** → Connect USB → Start → Test.
+4. Choose **USB cable** → Connect USB → Start → Test. If two phones are plugged in, set **Serial** to the phone running ABS (for example `RFCRC1HTZ9R`) so adb does not attach the forward to the other one.
 
 ### Developer / source run
 
@@ -69,7 +76,7 @@ Static site in `website/`. Download buttons point at GitHub Release assets:
 - https://github.com/monko760/android-brake-shaker/releases/latest/download/AndroidBrakeShaker-debug.apk
 - https://github.com/monko760/android-brake-shaker/releases/latest/download/AndroidBrakeShaker-Setup.exe
 
-To publish the public GitHub repo + Pages + `v0.2.0` release (needs `gh` auth):
+To publish the public GitHub repo + Pages + a release (needs `gh` auth):
 
 ```bash
 gh auth login   # or export GH_TOKEN with repo + workflow scopes
@@ -79,7 +86,8 @@ gh auth login   # or export GH_TOKEN with repo + workflow scopes
 ## Build notes
 
 - **APK:** `cd android && ./gradlew :app:assembleDebug`
-- **Windows installer (Linux/NSIS path used here):** embedded Python + NSIS (`pc-bridge/packaging/stage_windows_runtime.sh` then `makensis installer-embed.nsi`). Produces `dist/AndroidBrakeShaker-Setup-0.2.0.exe`.
+- **Windows installer (Linux/NSIS path):** embedded Python + NSIS (`pc-bridge/packaging/stage_windows_runtime.sh` then `makensis installer-embed.nsi`).
+- **Windows installer (CI):** PyInstaller + Inno Setup. Produces `AndroidBrakeShaker-Setup-0.3.0.exe`. Bluetooth uses the Windows Bluetooth stack through Python’s standard library, so the installer does not add a Bluetooth package.
 - **Windows PyInstaller + Inno (optional, on a Windows machine or `windows-latest` CI):** `pc-bridge\packaging\build_windows.ps1`
 
 ## Limits
@@ -97,7 +105,7 @@ gh auth login   # or export GH_TOKEN with repo + workflow scopes
 - `website/` — landing page (GitHub Pages)
 - `brand/` — logo SVG + Windows `.ico`
 - `protocol/` — 16-byte cue protocol
-- `dist/` — checksums for the 0.2.0 release binaries
+- `dist/` — checksums for the release binaries
 - `simhub/` — optional outline
 
 License: MIT. See `LICENSE`.

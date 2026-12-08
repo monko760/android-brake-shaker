@@ -97,6 +97,9 @@ class Bridge:
             self.discovery.stop()
         self.board.update(iracing="stopped", link="stopped")
 
+    def adb_serials(self) -> list[str]:
+        return list(self._adb_status.authorized)
+
     def refresh_usb(self) -> str:
         text = self._probe_adb()
         self.board.update(adb=text)
@@ -153,7 +156,7 @@ class Bridge:
                         self._drain_tests(sender)
                         if sent:
                             self.board.update(last_cue=_describe(sent[-1]))
-                    except OSError as exc:
+                    except (OSError, LinkError) as exc:
                         self.board.update(link=f"send failed: {exc}")
                         self.board.log(f"Send failed: {exc}")
                         sender.close()
@@ -222,6 +225,11 @@ class Bridge:
         if phones:
             names = ", ".join(f"{phone.name} {phone.ip}" for phone in phones)
             self.board.update(phone=names)
+        if mode == "bluetooth":
+            address = self.config.bt_address.strip()
+            if not address:
+                return mode, "", 0, "Bluetooth: pick the paired phone"
+            return mode, address, 0, f"Bluetooth {address}"
         if mode == "usb":
             detail = "USB cable (ADB TCP 127.0.0.1)"
             return mode, "127.0.0.1", self.config.phone_port, detail
@@ -247,7 +255,8 @@ class Bridge:
         status = adb.devices()
         self._adb_status = status
         serial = select_serial(status, self.config.adb_serial.strip())
-        adb.forward(port, serial)
+        others = [item for item in status.authorized if item != serial]
+        adb.forward(port, serial, others)
         self.board.update(adb=f"Forwarded USB {serial} tcp:{port}")
 
     def _drain_tests(self, sender: CueSender | None) -> None:
